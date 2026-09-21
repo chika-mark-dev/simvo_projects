@@ -63,7 +63,7 @@
 }
 
 #quote:empty::before {
-  content: 'Your random quote will appear here...';
+  content: '';
   opacity: 0.55;
 }
 
