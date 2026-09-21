@@ -5,12 +5,12 @@ except ImportError as exc:
 		"yfinance is required. Install it with: pip install yfinance"
 	) from exc
 from datetime import datetime
+import requests #type:ignore
  
 def basicInfoToExtract(data):
     key_to_extract = ['sectorkey', 'sectorDisp', 'longBusinessSummary', 'website',"totalRevenue"
     "marketCap",
     "fullTimeEmployees",
-    "marketCap",
     "currency" 
     ]
     basicInfo = {}
@@ -38,6 +38,14 @@ def dataEarning(company):
     #print(future_date)
     return future_date
 
+headers ={
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0'
+}
+def getCompany_html_new(data):
+    url = data[0]['link']
+    request = requests.get(url, headers=headers)
+    return request.text
+
 def getCompanyNews(company):
     new_list = company.news
     all_new_articles = []
@@ -56,7 +64,9 @@ def getCompanyStockInfo(ticker):
     priceHistoryData = priceHistory(company)
     earnings = dataEarning(company)
     news = getCompanyNews(company)
-    print(news)
+    html_news = getCompany_html_new(news)
+    print(html_news)
+    #print(news)
     #print(data)
     #print(priceHistoryData)
     
