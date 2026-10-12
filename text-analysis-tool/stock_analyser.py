@@ -6,6 +6,7 @@ except ImportError as exc:
 	) from exc
 from datetime import datetime
 import requests #type:ignore
+from bs4 import BeautifulSoup #type:ignore
  
 def basicInfoToExtract(data):
     key_to_extract = ['sectorkey', 'sectorDisp', 'longBusinessSummary', 'website',"totalRevenue"
@@ -42,12 +43,21 @@ headers ={
     'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0'
 }
 def getCompany_html_new(data):
-    url = data[0]['link']
-    request = requests.get(url, headers=headers)
-    return request.text
+    print(data)#Remove Later
+    for data_link in data:
+        url = data_link['link']
+        request = requests.get(url, headers=headers)
+        soup = BeautifulSoup(request.text, 'html.parser')
+        print(soup.prettify)
+        if soup.findAll(string='Continue reading'):
+            print("found reading")
+        else:
+            print('Skipped')
+        return soup.prettify
 
 def getCompanyNews(company):
     new_list = company.news
+    print(new_list) #Remove Later
     all_new_articles = []
     for news_dict in new_list:
         news_dict_file = {
@@ -60,10 +70,12 @@ def getCompanyNews(company):
 
 def getCompanyStockInfo(ticker):
     company = yf.Ticker(ticker)
+    print(company.info) #Remove later
     data = basicInfoToExtract(company.info)
     priceHistoryData = priceHistory(company)
     earnings = dataEarning(company)
     news = getCompanyNews(company)
+    print("Printing news",news) #Remove Later
     html_news = getCompany_html_new(news)
     print(html_news)
     #print(news)
