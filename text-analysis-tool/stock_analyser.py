@@ -7,6 +7,11 @@ except ImportError as exc:
 from datetime import datetime
 import requests #type:ignore
 from bs4 import BeautifulSoup #type:ignore
+import os
+from datetime import datetime
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FILES_DIR = os.path.join(BASE_DIR, "files")#type:ignore
+from analyze import analyze_file
  
 def basicInfoToExtract(data):
     key_to_extract = ['sectorkey', 'sectorDisp', 'longBusinessSummary', 'website',"totalRevenue"
@@ -42,22 +47,28 @@ def dataEarning(company):
 headers ={
     'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0'
 }
+def htmlContentFromSoup(soup):
+    allTextArticle = ''
+    result = soup.find_all('div',{'class': 'caas-body'})
+    for res in result:
+        allTextArticle += res.text
+    return allTextArticle
 def getCompany_html_new(data):
-    print(data)#Remove Later
+    
+    #print(data)#Remove Later
+    mainTextArticle = ""
     for data_link in data:
         url = data_link['link']
         request = requests.get(url, headers=headers)
         soup = BeautifulSoup(request.text, 'html.parser')
         print(soup.prettify)
-        if soup.findAll(string='Continue reading'):
-            print("found reading")
-        else:
-            print('Skipped')
-        return soup.prettify
+        if not soup.findAll(string='Continue reading'):
+            mainTextArticle += htmlContentFromSoup(soup)            
+    return mainTextArticle
 
 def getCompanyNews(company):
     new_list = company.news
-    print(new_list) #Remove Later
+   # print(new_list) #Remove Later
     all_new_articles = []
     for news_dict in new_list:
         news_dict_file = {
@@ -68,18 +79,39 @@ def getCompanyNews(company):
     #print(new_list)
     return all_new_articles
 
+
+def saveNewsToFile(ticker, news):
+    if not news:
+        return None
+    os.makedirs(FILES_DIR, exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d")
+    path = os.path.join(FILES_DIR, f"{ticker}_{stamp}_news.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        for n in news:
+            title = n.get("title", "").rstrip(".!? ")
+            summary = n.get("summary", "")
+            f.write(f"{title}. {summary}\n")
+    return path
+
+
 def getCompanyStockInfo(ticker):
     company = yf.Ticker(ticker)
-    print(company.info) #Remove later
-    data = basicInfoToExtract(company.info)
-    priceHistoryData = priceHistory(company)
+    info = basicInfoToExtract(company.info)
+    prices = priceHistory(company)
     earnings = dataEarning(company)
-    news = getCompanyNews(company)
-    print("Printing news",news) #Remove Later
-    html_news = getCompany_html_new(news)
-    print(html_news)
-    #print(news)
-    #print(data)
-    #print(priceHistoryData)
-    
-getCompanyStockInfo("MSFT") 
+
+    try:
+        news = getCompanyNews(ticker)
+    except Exception:
+        news = []
+
+    news_file = saveNewsToFile(ticker, news)
+    analysis = analyze_file(news_file) if news_file else None
+    return {
+        "info": info,
+        "prices": prices,
+        "earnings": earnings,
+        "news_count": len(news),
+        "news_file": saveNewsToFile(ticker, news),
+    }
+#getCompanyStockInfo("MSFT") 
